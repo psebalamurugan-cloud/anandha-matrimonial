@@ -1,0 +1,60 @@
+-- 1. Create the matrimonial profiles table
+create table if not exists public.profiles (
+  id uuid primary key default gen_random_uuid(),
+  full_name text not null,
+  dob text not null,
+  age integer not null,
+  gender text not null,
+  caste text not null,
+  education text not null,
+  employment_status text not null,
+  occupation text not null default '',
+  salary text not null default '',
+  city text not null,
+  star text not null,
+  rasi text not null,
+  father_name text not null,
+  mother_name text not null,
+  siblings text default '',
+  family_type text not null default 'Nuclear',
+  properties text default '',
+  expectations text default '',
+  photo_url text default '',
+  jathagam_url text default '',
+  created_at timestamptz default now()
+);
+
+-- 2. Enable Row Level Security (RLS) & public demo policies
+alter table public.profiles enable row level security;
+
+create policy "Demo public select" on public.profiles
+  for select using (true);
+
+create policy "Demo public insert" on public.profiles
+  for insert with check (true);
+
+create policy "Demo public update" on public.profiles
+  for update using (true);
+
+create policy "Demo public delete" on public.profiles
+  for delete using (true);
+
+-- 3. Enable Realtime updates on the profiles table
+alter publication supabase_realtime add table public.profiles;
+
+-- 4. Create public storage bucket for Profile Photos & Jathagam images
+insert into storage.buckets (id, name, public)
+values ('matrimony-files', 'matrimony-files', true)
+on conflict (id) do nothing;
+
+create policy "Public read matrimony files" on storage.objects
+  for select using (bucket_id = 'matrimony-files');
+
+create policy "Public upload matrimony files" on storage.objects
+  for insert with check (bucket_id = 'matrimony-files');
+
+create policy "Public update matrimony files" on storage.objects
+  for update using (bucket_id = 'matrimony-files');
+
+create policy "Public delete matrimony files" on storage.objects
+  for delete using (bucket_id = 'matrimony-files');
